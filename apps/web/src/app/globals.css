@@ -1,0 +1,573 @@
+@import "tailwindcss";
+
+/* Styles from the design prototype (ADR-0023): the classes below follow its
+   stylesheet (sidebar, nav-item, panel, metric-card, data-table,
+   filter-tab...). Pages use the same names as the prototype, so the look
+   matches. The DM Sans typeface comes from our own server (the @fontsource
+   package, imported in app/layout.tsx) and not from Google Fonts, which the CSP
+   blocks (ADR-0005). Green and red stay in the charts only, for better and
+   worse. */
+:root {
+  --background: #f5f5f3;
+  --foreground: #0a0a0a;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-ground: #f5f5f3;
+  --color-line: #e5e5e5;
+  --color-panel: #0d0d0d;
+  --color-panel-soft: #262626;
+  /* Secondary text: at least 4.5:1 on white. */
+  --color-muted: #737373;
+  --color-good: #3f9d5c;
+  --color-good-soft: #a3d4b0;
+  --color-good-ink: #1d6b3a;
+  --color-bad: #d03b3b;
+  --color-bad-ink: #b42318;
+  --color-previous: #c3c8cf;
+  --font-sans: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  :root {
+    font-family: var(--font-sans);
+  }
+  /* Edge's eye in password fields: we already have our own. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: #f5f5f3;
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  button,
+  select,
+  input {
+    outline: none;
+  }
+  button {
+    cursor: pointer;
+  }
+  ::selection {
+    background: #171717;
+    color: white;
+  }
+  /* On phones and tablets a quick double tap does not zoom the page (ADR-0023):
+     "manipulation" keeps scrolling and two-finger zoom, and only removes
+     double-tap zoom, which made buttons jump. */
+  html {
+    touch-action: manipulation;
+  }
+  /* Safari on iPhone zooms the page when you tap a field with text smaller than
+     16 px: on the phone fields are 16 px. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea,
+    [contenteditable="true"] {
+      font-size: 16px !important;
+    }
+  }
+  /* Scrollbars black like the sidebar. The first rule is for Chrome, Edge and
+     Firefox; the ::-webkit- ones for Safari. On phones the system draws the
+     scrollbars and they cannot be colored. */
+  html,
+  * {
+    scrollbar-color: #525252 #0d0d0d;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0d0d0d;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #525252;
+    border: 2px solid #0d0d0d;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #737373;
+  }
+}
+
+@layer components {
+  .sidebar {
+    @apply fixed inset-y-0 left-0 z-50 flex w-[228px] flex-col bg-[#0d0d0d] text-white transition-transform duration-300;
+  }
+  .brand-mark {
+    @apply flex h-8 w-8 items-center justify-center rounded-lg bg-white text-black;
+  }
+  .brand-mark span {
+    @apply text-[11px] font-bold tracking-[-.04em];
+  }
+  .nav-heading {
+    @apply mb-2 px-3 text-[9px] font-semibold uppercase tracking-[.18em] text-neutral-600;
+  }
+  .nav-item {
+    @apply flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[13px] font-medium text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-white;
+  }
+  .nav-active {
+    @apply bg-white text-black! hover:bg-white hover:text-black;
+  }
+  .nav-count {
+    @apply ml-auto rounded-md bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400;
+  }
+  .nav-active .nav-count {
+    @apply bg-neutral-200 text-neutral-600;
+  }
+  .topbar {
+    @apply sticky top-0 z-30 flex h-16 items-center border-b border-neutral-200/80 bg-[#f5f5f3]/90 px-4 backdrop-blur-md sm:px-7 xl:px-10;
+  }
+  .icon-button {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-950;
+  }
+  .primary-button {
+    @apply flex h-10 items-center justify-center gap-2 rounded-lg bg-neutral-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-700 disabled:opacity-40;
+  }
+  .secondary-button {
+    @apply flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 shadow-[0_1px_2px_rgba(0,0,0,.03)] transition-colors hover:border-neutral-300 disabled:opacity-40;
+  }
+  .select-control {
+    @apply flex h-10 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-xs shadow-[0_1px_2px_rgba(0,0,0,.03)];
+  }
+  .select-control select {
+    @apply appearance-none bg-transparent pr-1 font-semibold;
+  }
+  /* The dropdown panel (ADR-0023): like the page panels, above the content,
+     with items as tall as list rows. */
+  .dropdown-panel {
+    @apply absolute top-full z-30 mt-1.5 min-w-full rounded-xl border border-neutral-200 bg-white p-1.5 shadow-[0_16px_40px_rgba(0,0,0,.08)];
+  }
+  .dropdown-panel .dropdown-list {
+    @apply max-h-72 overflow-y-auto outline-none;
+  }
+  /* On the phone: a panel that slides up from the bottom, above cards and
+     dialogs (z 80), as wide as the screen, almost as tall as the screen. Items
+     wrap and are taller, easy to tap. */
+  .dropdown-backdrop {
+    @apply fixed inset-0 z-[90] bg-black/40;
+    animation: sheet-in 0.15s ease-out;
+  }
+  .dropdown-sheet {
+    @apply fixed inset-x-3 z-[91] flex flex-col rounded-2xl border border-neutral-200 bg-white p-2 pt-3 shadow-[0_24px_60px_rgba(0,0,0,.25)];
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    animation: enter 0.2s ease-out;
+  }
+  .dropdown-sheet .dropdown-list {
+    @apply min-h-0 flex-1 overflow-y-auto outline-none;
+    overscroll-behavior: contain;
+  }
+  .dropdown-sheet .dropdown-option {
+    @apply py-3 text-sm whitespace-normal;
+  }
+  body.dropdown-open {
+    overflow: hidden;
+  }
+  .dropdown-option {
+    @apply flex cursor-pointer items-center justify-between gap-6 rounded-lg px-3 py-2 text-[13px] whitespace-nowrap;
+  }
+  /* On hover, cards and boxes lift slightly, like the center cards in the
+     prototype. */
+  .panel {
+    @apply rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,.02)] transition-all duration-200 hover:border-neutral-300 hover:shadow-[0_12px_35px_rgba(0,0,0,.05)];
+  }
+  .metric-card {
+    @apply rounded-2xl border border-neutral-200/80 bg-white p-4 transition-all duration-200 sm:p-5 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_12px_35px_rgba(0,0,0,.07)];
+  }
+  .section-kicker {
+    @apply mb-1 text-[10px] font-semibold uppercase tracking-[.15em] text-neutral-500;
+  }
+  .section-title {
+    @apply text-base font-semibold tracking-[-.02em];
+  }
+  .text-button {
+    @apply flex items-center gap-2 text-[11px] font-semibold text-neutral-500 hover:text-neutral-950;
+  }
+  .search-field {
+    @apply flex h-10 w-full items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-neutral-400 focus-within:border-neutral-400 sm:w-72;
+  }
+  .search-field input {
+    @apply min-w-0 flex-1 bg-transparent text-[13px] text-neutral-900 placeholder:text-neutral-400;
+  }
+  .filter-tab {
+    @apply flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-neutral-500 hover:text-neutral-900;
+  }
+  .filter-tab span {
+    @apply rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px];
+  }
+  .filter-tab.active {
+    @apply bg-neutral-950 text-white;
+  }
+  .filter-tab.active span {
+    @apply bg-white/15;
+  }
+  .data-table {
+    @apply w-full min-w-[930px] border-collapse text-left text-sm;
+  }
+  .data-table th {
+    @apply border-b border-neutral-100 bg-neutral-50/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-[.08em] text-neutral-500;
+  }
+  .data-table td {
+    @apply border-b border-neutral-100 px-4 py-4 text-neutral-700;
+  }
+  .data-table tbody tr {
+    @apply transition-colors hover:bg-neutral-50;
+  }
+  .data-table strong {
+    @apply font-semibold text-neutral-900;
+  }
+  .data-table small {
+    @apply mt-0.5 block text-xs text-neutral-500;
+  }
+  /* The amounts in the Margin column: green when making money, red when losing.
+     The !important wins over the cell color. */
+  .margin-up {
+    @apply font-semibold text-good-ink! tabular-nums;
+  }
+  .margin-down {
+    @apply font-semibold text-bad-ink! tabular-nums;
+  }
+  .doc-icon {
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-500;
+  }
+  .status {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium;
+  }
+  .status i {
+    @apply h-1 w-1 rounded-full bg-current;
+  }
+  .status-dark {
+    @apply bg-neutral-950 text-white;
+  }
+  .status-muted {
+    @apply bg-neutral-100 text-neutral-500;
+  }
+  .status-outline {
+    @apply border border-neutral-300 bg-white text-neutral-900;
+  }
+  .page-button {
+    @apply flex h-8 min-w-8 items-center justify-center rounded-md px-1 text-xs text-neutral-600 hover:bg-neutral-100;
+  }
+  .page-button.active {
+    @apply bg-neutral-950 text-white;
+  }
+  .filter-pill {
+    @apply flex shrink-0 items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-2 text-[13px] font-medium text-neutral-500;
+  }
+  .filter-pill span {
+    @apply text-[11px] text-neutral-400;
+  }
+  .filter-pill.active {
+    @apply border-neutral-950 bg-neutral-950 text-white;
+  }
+  .filter-pill.active span {
+    @apply text-neutral-400;
+  }
+  .venue-card {
+    @apply min-w-0 rounded-2xl border border-neutral-200/80 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_12px_35px_rgba(0,0,0,.05)];
+  }
+  .venue-number {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-[10px] font-semibold text-white;
+  }
+  .venue-card h3 {
+    @apply text-[15px] font-semibold tracking-[-.02em];
+  }
+  .card-label {
+    @apply text-[10px] font-semibold uppercase tracking-[.1em] text-neutral-500;
+  }
+  .add-card {
+    @apply flex min-h-[276px] flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 text-center transition-colors hover:border-neutral-500 hover:bg-white;
+  }
+  .add-card > span {
+    @apply mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-neutral-950 text-white;
+  }
+  .add-card strong {
+    @apply text-xs font-semibold;
+  }
+  .add-card small {
+    @apply mt-1 text-[10px] text-neutral-400;
+  }
+  /* The text with fields in the proforma template (ADR-0024): it looks like a
+     text field, the placeholders are rounded black tags. */
+  .field-template {
+    @apply min-h-10 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm leading-7 text-neutral-950 outline-none focus:border-neutral-500;
+  }
+  .field-chip {
+    @apply mx-0.5 inline-flex select-none items-center rounded-md bg-neutral-950 px-2 text-xs leading-6 font-semibold text-white;
+  }
+  .field-button {
+    @apply inline-flex h-8 items-center gap-1 rounded-lg border border-dashed border-neutral-300 bg-white px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-neutral-950 hover:text-neutral-950;
+  }
+  .form-field {
+    @apply flex flex-col gap-2 text-[11px] font-semibold text-neutral-500;
+  }
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    @apply h-10 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-950 focus:border-neutral-500;
+  }
+  .form-field textarea {
+    @apply h-auto py-2;
+  }
+}
+
+/* Lists on the phone (ADR-0023, components/mobile-rows.tsx): each row is a card
+   with the first two columns (plus the "m-show" ones); tapping it opens a
+   centered card with every column and its title. */
+@media (max-width: 767px) {
+  .data-table {
+    min-width: 0 !important;
+  }
+  .data-table,
+  .data-table tbody {
+    display: block;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #f5f5f5;
+    cursor: pointer;
+  }
+  /* Never horizontal scrolling: a cell is never wider than the card, long texts
+     are cut ("…") or wrap. */
+  .data-table tbody td {
+    display: block;
+    min-width: 0;
+    max-width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td .truncate {
+    max-width: 100%;
+  }
+  /* In the open panel the text is readable in full, wrapped. */
+  .data-table tbody tr.is-open td .truncate {
+    white-space: normal;
+    text-align: left;
+  }
+  .panel:has(> .data-table),
+  div:has(> .data-table) {
+    overflow-x: hidden !important;
+  }
+  .data-table tbody td:first-child {
+    flex: 1 1 55%;
+    min-width: 0;
+  }
+  /* The amount chosen for the card always sits on the right. */
+  .data-table tbody td.m-show {
+    margin-left: auto;
+    text-align: right;
+  }
+  .data-table tbody td:nth-child(n + 3):not(.m-show),
+  .data-table tbody td.m-hide {
+    display: none;
+  }
+  /* The open row: a card like the prototype's boxes, in the middle of the
+     screen. The row title at the top, below it the fields as tiles (title
+     above, value below) on two columns; long texts and controls take the full
+     width (data-wide, mobile-rows.tsx). Nothing ever sits next to its own
+     title: no field can widen the card, which never scrolls sideways anyway. */
+  .data-table tbody tr.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    /* Tiles of the same row have equal height (the closed row centers). */
+    align-items: stretch;
+    gap: 8px;
+    width: calc(100% - 32px);
+    height: fit-content;
+    max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: auto;
+    padding: 18px 16px 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid rgba(229, 229, 229, 0.8);
+    border-radius: 16px;
+    background: white;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+    cursor: default;
+    animation: sheet-in 0.2s ease-out;
+  }
+  .data-table tbody tr.is-open:hover {
+    background: white;
+  }
+  .data-table tbody tr.is-open td {
+    display: block !important;
+    min-width: 0;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid #f0f0f0 !important;
+    border-radius: 12px;
+    background: #fafafa;
+    font-size: 13px;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody tr.is-open td[data-wide] {
+    grid-column: 1 / -1;
+  }
+  .data-table tbody tr.is-open td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #737373;
+  }
+  .data-table tbody tr.is-open td:not([data-label])::before {
+    content: none;
+  }
+  /* The card title: the first column, full width, with room on the right for
+     the X. */
+  .data-table tbody tr.is-open td:first-child {
+    grid-column: 1 / -1;
+    padding: 2px 44px 14px 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f0f0f0 !important;
+    border-radius: 0;
+    background: none;
+    font-size: 15px;
+  }
+  .data-table tbody tr.is-open td:first-child::before {
+    content: none;
+  }
+  /* Inside a tile nothing is wider than the tile: texts wrap, menus and fields
+     are full width, button groups wrap. */
+  .data-table tbody tr.is-open td * {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .data-table tbody tr.is-open td :is(span, p, small, strong, a, div, label) {
+    white-space: normal;
+  }
+  .data-table tbody tr.is-open td :is(select, input:not([type="checkbox"]):not([type="radio"]), textarea) {
+    width: 100%;
+  }
+  .data-table tbody tr.is-open td .dropdown-option {
+    white-space: normal;
+  }
+  .data-table tbody tr.is-open td :is(.primary-button, .secondary-button) {
+    height: auto;
+    min-height: 40px;
+    white-space: normal;
+  }
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(13, 13, 13, 0.5);
+    backdrop-filter: blur(2px);
+    animation: enter 0.2s ease-out both;
+  }
+  /* The X sits in the corner of the card: mobile-rows.tsx positions it. */
+  .sheet-close {
+    position: fixed;
+    z-index: 70;
+    display: flex;
+    height: 34px;
+    width: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid #e5e5e5;
+    background: white;
+    color: #0d0d0d;
+  }
+  /* With a pop-up open the page behind does not move (ADR-0023): on the phone
+     it is "html" that scrolls, not "body", so it has to be stopped too, in both
+     directions. */
+  body.sheet-open,
+  html:has(body.sheet-open) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  /* Last line of defence: on the phone the page never scrolls sideways. "clip"
+     and not "hidden": it does not create a scroll container, so "sticky"
+     elements keep working. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* "backwards": once the animation is over no offset is left on the container.
+   With "both" a transform stayed (even if empty), and position: fixed elements
+   inside the page (the details panel on the phone) were positioned relative to
+   it instead of the screen. */
+.animate-in {
+  animation: enter 0.35s ease-out backwards;
+}
+/* With a phone card open the entry animation stops right away: if the row
+   opened while the page was still sliding up, the card was positioned relative
+   to the page and ended up off screen. */
+.animate-in:has(tr.is-open) {
+  animation: none;
+}
+/* The same for tables inside a collapsible section (<details>): Chrome uses its
+   content as the reference for the card, which ended up shifted and off screen. */
+details:has(tr.is-open)::details-content {
+  contain: none;
+  content-visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* All digits the same width: amounts in a column stay aligned. */
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}

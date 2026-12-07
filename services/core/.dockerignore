@@ -1,0 +1,10 @@
+# Only pyproject.toml, uv.lock, app/ and migrations/ go into the image (see
+# Dockerfile). This list keeps everything else out of the "context" Docker
+# reads too, starting with the secrets in the .env file.
+.env
+.env.*
+.venv
+.pytest_cache
+.ruff_cache
+**/__pycache__
+tests

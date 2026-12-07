@@ -1,0 +1,75 @@
+[project]
+name = "eyeson-core"
+version = "0.1.0"
+description = "EyesOn backend: FastAPI, SQLAlchemy, PostgreSQL"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
+    "cryptography>=50.0.2",
+    "fastapi>=0.162.2",
+    "fpdf2>=2.9.0",
+    "http-ece>=1.2.1",
+    "httpx2>=2.16.0",
+    "psycopg[binary]>=3.3.8",
+    "py-vapid>=1.9.6",
+    "pydantic-settings>=2.16.2",
+    "pyotp>=2.10.0",
+    "pypdf>=7.0.1",
+    "segno>=1.6.6",
+    "sqlalchemy>=2.1.8",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[tool.uv]
+# Not a library to publish: uv only has to install the dependencies.
+package = false
+# uv ignores versions published less than 7 days ago. When a library is
+# compromised, the malicious version is usually found and pulled before then.
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# On top of the basic errors: sorted imports (I), common bugs (B), modern
+# syntax (UP) and bandit's security checks (S).
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# In tests assert is the normal way to check, not a risk, and the passwords
+# written in the code are fake on purpose (S105, S106).
+"tests/*" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.alembic]
+# Migrations live in migrations/versions. The file name starts with the date,
+# so they sort chronologically in the folder.
+script_location = "%(here)s/migrations"
+file_template = "%%(year)d_%%(month).2d_%%(day).2d_%%(hour).2d%%(minute).2d_%%(rev)s_%%(slug)s"
+prepend_sys_path = ["."]
+
+# Every newly generated migration goes through ruff, so it follows the same
+# rules as the rest of the code.
+[[tool.alembic.post_write_hooks]]
+name = "ruff_format"
+type = "module"
+module = "ruff"
+options = "format REVISION_SCRIPT_FILENAME"
+
+[[tool.alembic.post_write_hooks]]
+name = "ruff_fix"
+type = "module"
+module = "ruff"
+options = "check --fix REVISION_SCRIPT_FILENAME"
+
+[dependency-groups]
+dev = [
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+]

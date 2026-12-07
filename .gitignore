@@ -1,0 +1,33 @@
+# Local secrets. Only .env.example, with the variable names, belongs in the
+# repository, never the values.
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Next.js / Node
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+# Agent hints that `next dev` writes on its own.
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
+
+# Keys and certificates
+*.pem
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

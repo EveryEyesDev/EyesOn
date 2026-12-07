@@ -1,0 +1,4 @@
+# Development may happen on Windows but production runs Linux: the
+# repository always keeps LF line endings, so scripts and Dockerfiles do not
+# break on the server.
+* text=auto eol=lf

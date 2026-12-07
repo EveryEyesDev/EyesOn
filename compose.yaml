@@ -1,0 +1,15 @@
+# Local development database. The app itself runs with uv and npm (see
+# README.md); production uses deploy/compose.yaml instead.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: eyeson
+      POSTGRES_PASSWORD: eyeson_local
+      POSTGRES_DB: eyeson
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  db_data:

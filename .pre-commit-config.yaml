@@ -1,0 +1,19 @@
+# Checks that run locally on every "git commit", before the code leaves the
+# machine. CI repeats the same checks, but it is better to catch a password
+# committed by mistake before the push than after.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    # Same version as CI (.github/workflows/ci.yml).
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Ruff finds services/core/pyproject.toml, with its rules, on its own.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    # Same ruff version as in services/core/uv.lock.
+    rev: v0.17.4
+    hooks:
+      - id: ruff-check
+        files: ^services/core/
+      - id: ruff-format
+        files: ^services/core/

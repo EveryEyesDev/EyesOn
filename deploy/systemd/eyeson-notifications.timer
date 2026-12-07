@@ -1,0 +1,10 @@
+# Once a day, at 8 (Italian time: setup.sh sets the time zone).
+[Unit]
+Description=EyesOn notifications every morning
+
+[Timer]
+OnCalendar=*-*-* 08:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+// Automatic server reboot after security updates (ADR-0016).
+// unattended-upgrades installs updates on its own every day; some of them
+// (the kernel, system libraries) only take effect after a reboot. The server
+// reboots only when needed (/var/run/reboot-required exists), at 3:30 Italian
+// time, when nobody is using the app. Docker comes back on its own and brings
+// the containers up again (restart: unless-stopped); the timers stay.
+//
+// setup.sh (new server) and update.sh (existing server) copy it into
+// /etc/apt/apt.conf.d/, so it stays in line with the repository.
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "03:30";

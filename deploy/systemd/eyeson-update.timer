@@ -1,0 +1,10 @@
+# Every 5 minutes, checks GitHub for a new version.
+[Unit]
+Description=Check for EyesOn updates every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,9 @@
+# The daily alerts and the automatic dunning emails: python -m app.cli send-notifications (ADR-0012, ADR-0011).
+[Unit]
+Description=EyesOn notifications
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/eyeson
+ExecStart=/usr/bin/docker compose exec -T core python -m app.cli send-notifications

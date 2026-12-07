@@ -1,0 +1,61 @@
+# The server's front door (ADR-0016). Caddy obtains and renews the domains'
+# HTTPS certificates on its own and routes requests to the right service:
+# - the frontend domain (example.com) to the Next.js server;
+# - the backend domain (api.example.com) to the backend. The browser never
+#   calls it directly: the Next.js server does (ADR-0001).
+
+{
+	# The local name used until WEB_DOMAIN is set has a certificate from
+	# Caddy itself: do not try to install it into the system trust store.
+	skip_install_trust
+}
+
+# Request log in Docker's logs, to understand what happened when something
+# goes wrong. Cookies are not written.
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			request>headers>Cookie delete
+			resp_headers>Set-Cookie delete
+		}
+	}
+}
+
+# The frontend (ADR-0016). Next.js sets the security headers (CSP, HSTS...)
+# itself: here only the software name is removed.
+{$WEB_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+	header -Server
+	import access_log
+}
+
+# www redirects to the bare domain, keeping the rest of the path.
+www.{$WEB_DOMAIN} {
+	redir https://{$WEB_DOMAIN}{uri} permanent
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Only the API: nothing else exists. "handle" sets the order: on their
+	# own, "respond" would run before "reverse_proxy" (Caddy's internal
+	# directive order) and answer 404 to the API as well.
+	handle /api/* {
+		reverse_proxy core:8000
+	}
+	handle {
+		respond 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		# Do not say which software is behind it.
+		-Server
+	}
+
+	import access_log
+}

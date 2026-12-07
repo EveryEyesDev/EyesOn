@@ -1,0 +1,10 @@
+# Only what the build needs goes into the image (ADR-0016). This list keeps
+# everything else out of the "context" Docker reads too, starting with
+# .env.local, which holds the development backend address.
+.env
+.env.*
+!.env.example
+node_modules
+.next
+tsconfig.tsbuildinfo
+npm-debug.log*

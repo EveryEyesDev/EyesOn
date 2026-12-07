@@ -1,0 +1,91 @@
+# The VPS (ADR-0016): the backend, the Next.js frontend and Caddy, which is
+# the front door with automatic HTTPS (Let's Encrypt certificates renewed on
+# their own).
+# The database is not here: it is a managed Postgres (Neon). No data lives on
+# the server, only the configuration in /opt/eyeson/.env.
+
+services:
+  core:
+    # The image CI publishes after every merge to main (see
+    # .github/workflows/ci.yml). update.sh pulls it again when it changes.
+    image: ghcr.io/everyeyesdev/eyeson-core:main
+    env_file: .env
+    restart: unless-stopped
+    # Reachable only from Caddy, on Docker's internal network: port 8000 is
+    # not open to the internet.
+    expose: ["8000"]
+    # The container cannot change its own files or gain privileges.
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # The process answers, without touching the database (ADR-0016): a
+      # check every 30 seconds on /api/health would keep Neon always awake.
+      # The migrations on every start prove Neon answers. The Host must be
+      # the domain's, because the backend rejects any other (TrustedHost).
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/health/live', headers={'Host': os.environ['API_DOMAIN']}), timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # The Next.js frontend (ADR-0016), the self-hosted alternative to Vercel.
+  # It only starts with COMPOSE_PROFILES=web in the .env: merging this
+  # configuration changes nothing until the server is ready for it.
+  web:
+    image: ghcr.io/everyeyesdev/eyeson-web:main
+    profiles: [web]
+    restart: unless-stopped
+    environment:
+      # Backend calls go through its public domain, as they do from Vercel:
+      # the backend receives the same requests (Host, Origin) and nothing
+      # changes in its configuration. Not a secret.
+      BACKEND_URL: https://${API_DOMAIN}
+    # Reachable only from Caddy: port 3000 is not open to the internet.
+    expose: ["3000"]
+    read_only: true
+    # Next.js only writes to its cache: in memory, not on disk. 1777 like
+    # /tmp, because the container runs as an unprivileged user.
+    tmpfs: ["/tmp", "/app/.next/cache:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A memory ceiling: the backend and Caddy must fit on the 2 GB plan too.
+    # If the frontend goes over it, the container restarts, not the server.
+    mem_limit: 768m
+    healthcheck:
+      # A static file of the frontend: it answers without calling the backend.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/sw.js').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+      # The frontend domain (ADR-0016). While the .env lacks it, Caddy uses a
+      # local name that asks Let's Encrypt for no certificates.
+      WEB_DOMAIN: ${WEB_DOMAIN:-eyeson.localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The HTTPS certificates: kept across restarts, so Let's Encrypt is not
+      # called on every update.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [core]
+
+volumes:
+  caddy_data:
+  caddy_config:

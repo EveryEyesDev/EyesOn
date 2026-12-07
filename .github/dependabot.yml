@@ -1,0 +1,48 @@
+# Dependabot opens a pull request on its own when an update comes out, and
+# right away if the update fixes a vulnerability. CI checks that the update
+# breaks nothing before the merge.
+#
+# cooldown: a new version is only proposed 7 days after it is published.
+# Compromised packages are usually found and pulled within a few days: this
+# way we are not among the first to install them. Security updates do not
+# wait.
+#
+# groups: minor updates and patches all arrive together in one PR a week.
+# Major version jumps (e.g. ESLint 9 -> 10) stay out of the group and arrive
+# each in its own PR: they can break things and are assessed one at a time
+# (ADR-0017).
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /services/core
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      python:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      web:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Node types must follow the Node version the site runs on (24, see
+      # .github/workflows/ci.yml). With a newer version's types, TypeScript
+      # would accept functions that do not exist on the server. Update them
+      # together with Node, not on their own.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
